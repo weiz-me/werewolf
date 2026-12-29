@@ -197,6 +197,7 @@ function phaseView() {
         ${seatGrid((p) => p.alive && p.id !== me.id)}
         <button class="btn-primary full" data-act="seer" ${sel ? '' : 'disabled'}>查验${sel ? ' ' + seatOf(sel) + '号' : ''}</button></div>`;
     }
+    if (me.role === 'seer' && me.alive && S.seer.ok) return sleepView('已完成，请闭眼');
     if (me.role === 'seer' && me.alive && S.seer.done) {
       const l = S.seer.log[S.seer.log.length - 1];
       return `<div class="panel center"><h2>查验结果</h2><p class="result">${l.seat}号 ${esc(l.name)} 是 ${l.wolf ? '<span class="wolf-c">狼人 🐺</span>' : '<span class="good-c">好人 👍</span>'}</p>

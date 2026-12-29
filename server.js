@@ -97,7 +97,7 @@ function startGame() {
 function startNight() {
   Object.assign(G, {
     day: G.day + 1, phase: 'night_wolf', wolfVotes: {}, wolfAgreed: false, nightKill: null, poison: null,
-    seerDone: false, witchDone: false, lastDeaths: null, voteResult: null, votes: {}, shot: null, hunter: null,
+    seerDone: false, seerOk: false, witchDone: false, lastDeaths: null, voteResult: null, votes: {}, shot: null, hunter: null,
   });
 }
 
@@ -198,7 +198,9 @@ function playerAction(p, a) {
   switch (a.type) {
     case 'wolf': {
       if (G.phase !== 'night_wolf' || p.role !== 'wolf') throw new Error('现在不能行动');
-      G.wolfVotes[p.id] = a.target === 'none' ? 'none' : target(a.target).id;
+      const choice = a.target === 'none' ? 'none' : target(a.target).id;
+      if (G.wolfAgreed && G.wolfVotes[p.id] === choice) break; // 重复点同一个人不重新计时
+      G.wolfVotes[p.id] = choice;
       const vs = aliveRole('wolf').map((w) => G.wolfVotes[w.id]);
       if (vs.every((v) => v && v === vs[0])) {
         G.wolfAgreed = true;
@@ -222,6 +224,8 @@ function playerAction(p, a) {
     }
     case 'seerok': {
       if (G.phase !== 'night_seer' || p.role !== 'seer' || !G.seerDone) throw new Error('现在不能行动');
+      if (G.seerOk) break; // 重复点击不重新计时
+      G.seerOk = true;
       later(1000, toWitch);
       break;
     }
@@ -382,7 +386,7 @@ function playerView(p) {
       agreed: G.wolfAgreed,
     };
   }
-  if (p.role === 'seer') v.seer = { log: G.seerLog, canCheck: G.phase === 'night_seer' && p.alive && !G.seerDone, done: G.seerDone };
+  if (p.role === 'seer') v.seer = { log: G.seerLog, canCheck: G.phase === 'night_seer' && p.alive && !G.seerDone, done: G.seerDone, ok: G.seerOk };
   if (p.role === 'witch') {
     const acting = G.phase === 'night_witch' && p.alive && !G.witchDone;
     v.witch = {
