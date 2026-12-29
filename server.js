@@ -526,4 +526,13 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  主屏幕(电脑):  http://localhost:${PORT}/host`);
   for (const u of lanUrls()) console.log(`  手机加入:      ${u}`);
   console.log('\n  手机需要和电脑连同一个 WiFi，按 Ctrl+C 结束\n');
+  // 设置了小智 MCP 接入点时，服务器自己连上小智，让小智当主持人
+  if (process.env.XIAOZHI_MCP_ENDPOINT) {
+    const { makeGame, connectXiaozhi } = require('./xiaozhi/xiaozhi-mcp');
+    connectXiaozhi({
+      endpoint: process.env.XIAOZHI_MCP_ENDPOINT,
+      game: makeGame(`http://127.0.0.1:${PORT}`),
+      log: (...a) => console.log('[小智]', ...a),
+    });
+  }
 });
