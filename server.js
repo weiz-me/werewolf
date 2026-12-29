@@ -337,6 +337,7 @@ function publicView() {
     lastDeaths: G.lastDeaths,
     voteResult: G.voteResult,
     votedCount: Object.keys(G.votes).length,
+    votedSeats: G.phase === 'vote' ? Object.keys(G.votes).map((id) => byId(id).seat) : [], // 只公开谁投了，不公开投给谁
     aliveCount: alive().length,
     hunterPending: !!G.hunter,
     shot: G.shot,

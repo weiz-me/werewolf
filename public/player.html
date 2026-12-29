@@ -6,41 +6,42 @@
 <meta name="theme-color" content="#0d1020">
 <title>狼人杀</title>
 <link rel="stylesheet" href="/style.css">
+<script src="/ui.js"></script>
 <style>
-  #app { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; }
-  h1 { font-size: 28px; text-align: center; margin: 40px 0 8px; }
-  .sub { text-align: center; margin-bottom: 28px; }
+  #app { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+  .hero { text-align: center; margin: 44px 0 6px; }
+  .hero .logo { width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 26px; display: grid; place-items: center; font-size: 46px; background: linear-gradient(135deg, #7c5cff, #38bdf8); box-shadow: 0 14px 40px rgba(124, 92, 255, 0.45); }
+  .hero h1 { font-size: 34px; margin: 0 0 6px; letter-spacing: 1px; }
   .stack > * + * { margin-top: 12px; }
-  .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-  .chip { background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
-  .role-card {
-    background: linear-gradient(135deg, #262c57, #1a1f40); border: 1px solid var(--line);
-    border-radius: 18px; padding: 18px; text-align: center; user-select: none; margin-bottom: 14px; cursor: pointer;
-  }
-  .role-card .big { font-size: 34px; font-weight: 800; margin: 6px 0; }
-  .role-card .emoji { font-size: 46px; }
-  .panel { background: var(--bg2); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
-  .panel h2 { font-size: 19px; margin: 0 0 6px; }
+  .full { width: 100%; }
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px 5px 6px; font-size: 14px; }
+  .chip.plain { padding: 6px 14px; }
+  .role-card { border-radius: 26px; padding: 20px; text-align: center; user-select: none; cursor: pointer; background: linear-gradient(145deg, rgba(255,255,255,.11), rgba(255,255,255,.03)); border: 1px solid var(--line); backdrop-filter: blur(14px); }
+  .role-card.wolf { border-color: rgba(255, 93, 115, 0.5); box-shadow: 0 0 44px rgba(255, 93, 115, 0.2); }
+  .role-card.good { border-color: rgba(74, 222, 156, 0.4); box-shadow: 0 0 44px rgba(74, 222, 156, 0.14); }
+  .role-card .emoji { font-size: 50px; line-height: 1.1; }
+  .role-card .big { font-size: 34px; font-weight: 900; margin: 6px 0; letter-spacing: 1px; }
+  .role-card p { margin: 6px 0; }
+  .panel h2 { font-size: 20px; margin: 0 0 6px; }
   .panel p { margin: 6px 0; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
-  .seat { padding: 12px 6px; text-align: center; border: 2px solid transparent; position: relative; }
-  .seat .n { font-size: 22px; font-weight: 800; }
-  .seat .nm { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .seat.sel { border-color: var(--accent); background: #3a3520; }
-  .seat.dead { text-decoration: line-through; }
-  .seat.mate { background: #4a1f2a; }
-  .seat .tag { position: absolute; top: 4px; right: 6px; font-size: 13px; }
   .row { display: flex; gap: 10px; }
   .row > * { flex: 1; }
-  .full { width: 100%; }
-  .night { text-align: center; padding: 34px 10px; }
-  .night .moon { font-size: 64px; }
+  .night { text-align: center; padding: 38px 10px; }
+  .night .moon { font-size: 72px; line-height: 1; animation: float 4s ease-in-out infinite; filter: drop-shadow(0 0 30px rgba(255, 220, 120, 0.5)); }
   .list { margin: 8px 0 0; padding: 0; list-style: none; }
-  .list li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .list li { padding: 7px 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
   .list li:last-child { border: 0; }
   .center { text-align: center; }
   .result { font-size: 22px; font-weight: 800; text-align: center; margin: 8px 0; }
   details summary { cursor: pointer; font-weight: 700; }
+  .sticky { position: sticky; bottom: 12px; display: flex; gap: 10px; padding: 10px; border-radius: 22px; background: rgba(10, 14, 35, 0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
+  .sticky > * { flex: 1; }
+  .nonebtn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .vb { --vw: 96px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vb .pcard { min-height: 128px; }
+  .vb .pcard .nm { font-size: 12px; }
+  .res { font-size: 20px; }
 </style>
 </head>
 <body>
@@ -49,7 +50,7 @@
 const $app = document.getElementById('app');
 let myId = null;
 try { myId = localStorage.getItem('ww_id'); } catch (e) {}
-let S = null, sel = null, showRole = false, phaseKey = '', es = null, draft = '';
+let S = null, sel = null, showRole = false, phaseKey = '', es = null, draft = '', lastSig = '';
 
 const ROLE_EMOJI = { wolf: '🐺', seer: '🔮', witch: '🧪', hunter: '🔫', villager: '👨‍🌾' };
 const ROLE_TIP = {
@@ -59,7 +60,6 @@ const ROLE_TIP = {
   hunter: '被狼人杀死或被投票出局时可以开枪带走一个人；被毒死不能开枪',
   villager: '没有技能，靠发言和投票找出狼人',
 };
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function saveId(id) { myId = id; try { id ? localStorage.setItem('ww_id', id) : localStorage.removeItem('ww_id'); } catch (e) {} }
 
@@ -86,13 +86,16 @@ function connect() {
     const d = JSON.parse(e.data);
     if (d.unknown) {
       if (myId) saveId(null);
-      S = null; render(d.phase); return;
+      S = null; lastSig = ''; render(d.phase); return;
     }
     S = d;
     const key = S.phase + S.day;
     if (key !== phaseKey) { phaseKey = key; sel = null; if (navigator.vibrate && S.phase !== 'lobby') navigator.vibrate(150); }
     if (S.wolf) sel = S.wolf.myTarget === 'none' ? null : S.wolf.myTarget;
-    render();
+    if (S.phase === 'vote' && sel == null && S.myVote && S.myVote !== 'skip') sel = S.myVote;
+    // 没有实质变化（比如别人上下线）就不重画，避免打断动画
+    const sig = JSON.stringify(S) + '|' + sel;
+    if (sig !== lastSig) { lastSig = sig; render(); }
   };
 }
 
@@ -100,32 +103,42 @@ function connect() {
 const seatOf = (id) => S.players.find((p) => p.id === id)?.seat;
 const nameOfSeat = (seat) => esc(S.players.find((p) => p.seat === seat)?.name || '');
 
-function seatGrid(pickable = () => false) {
-  return '<div class="grid">' + S.players.map((p) => {
+// 选人网格。opts: marks {座位: [投票人座位]}, stat(p), statOk(p), dim
+function pgrid(pickable, opts = {}) {
+  return '<div class="pgrid">' + S.players.map((p) => {
     const can = pickable(p);
-    const cls = ['seat', p.alive ? '' : 'dead', p.mate ? 'mate' : '', sel === p.id ? 'sel' : ''].join(' ');
-    return `<button class="${cls}" ${can ? `data-pick="${p.id}"` : 'disabled'} style="${can ? '' : 'opacity:' + (p.alive ? .55 : .3)}">
-      ${p.mate ? '<span class="tag">🐺</span>' : ''}${S.me && p.id === S.me.id ? '<span class="tag">我</span>' : ''}
-      <div class="n">${p.seat}</div><div class="nm">${esc(p.name)}</div></button>`;
+    const tag = [S.me && p.id === S.me.id ? '我' : '', p.mate ? '🐺' : '', p.alive ? '' : '💀'].filter(Boolean).join(' ');
+    return pcard(p, {
+      pick: can, sel: sel === p.id, tag, size: 'lg',
+      cls: (p.mate ? 'mate ' : '') + (!can && p.alive && opts.dim !== false ? 'off' : ''),
+      marks: opts.marks && opts.marks[p.seat],
+      stat: opts.stat && opts.stat(p), statOk: opts.statOk && opts.statOk(p),
+    });
   }).join('') + '</div>';
 }
 
 function joinView(phase) {
   if (phase && phase !== 'lobby') {
-    return `<h1>🐺 狼人杀</h1><div class="panel center"><h2>游戏进行中</h2><p class="muted">等这局结束再加入</p></div>`;
+    return `<div class="hero"><div class="logo">🐺</div><h1>狼人杀</h1></div><div class="panel center"><h2>游戏进行中</h2><p class="muted">等这局结束再加入</p></div>`;
   }
-  return `<h1>🐺 狼人杀</h1><div class="sub muted">输入名字加入游戏</div>
+  return `<div class="hero"><div class="logo">🐺</div><h1>狼人杀</h1><div class="muted">输入名字加入游戏</div></div>
   <div class="stack">
     <input id="name" maxlength="12" placeholder="你的名字" autocomplete="off" value="${esc(draft)}">
-    <button class="btn-primary full" data-act="join">加入</button>
+    <button class="btn-primary full" data-act="join" style="padding:15px">加入游戏</button>
   </div>`;
 }
 
+function topBar() {
+  const me = S.me;
+  return `<div class="bar"><span class="chip">${av(me.seat, 'sm')} ${esc(me.name)}</span>
+    ${S.phase === 'lobby' ? '<button class="btn-ghost" data-act="leave" style="padding:6px 14px">退出</button>' : `<span class="chip plain">${me.alive ? '存活' : '💀 已出局'}</span>`}</div>`;
+}
+
 function lobbyView() {
-  return `<div class="bar"><span class="chip">${S.me.seat} 号 · ${esc(S.me.name)}</span><button class="btn-ghost" data-act="leave">退出</button></div>
+  return `${topBar()}
   <div class="panel center"><h2>✅ 已加入</h2><p class="muted">等待主持人在大屏幕上开始游戏</p>
   <p>本局配置：${S.roleSummary || '未设置'}</p><p class="muted">胜负规则：${S.ruleName}</p></div>
-  <div class="panel"><h2>玩家 (${S.players.length})</h2>${seatGrid()}</div>`;
+  <div class="panel"><h2>玩家 (${S.players.length})</h2>${pgrid(() => false, { dim: false })}</div>`;
 }
 
 function roleCard() {
@@ -137,26 +150,20 @@ function roleCard() {
     extra += `<p>狼队友：${mates.length ? mates.map((m) => `${m.seat}号 ${esc(m.name)}`).join('、') : '无'}</p>`;
   }
   if (r === 'seer' && S.seer.log.length) {
-    extra += '<ul class="list" style="text-align:left">' + S.seer.log.map((l) => `<li>第${l.day}晚：${l.seat}号 ${esc(l.name)} → ${l.wolf ? '<b class="wolf-c">狼人 🐺</b>' : '<b class="good-c">好人 👍</b>'}</li>`).join('') + '</ul>';
+    extra += '<ul class="list" style="text-align:left">' + S.seer.log.map((l) => `<li>${av(l.seat, 'sm')} 第${l.day}晚 ${esc(l.name)} → ${l.wolf ? '<b class="wolf-c">狼人 🐺</b>' : '<b class="good-c">好人 👍</b>'}</li>`).join('') + '</ul>';
   }
   if (r === 'witch') extra += `<p>解药：${S.witch.save ? '✅' : '❌ 已用'} · 毒药：${S.witch.poison ? '✅' : '❌ 已用'}</p>`;
-  return `<div class="role-card" data-act="toggle"><div class="emoji">${ROLE_EMOJI[r]}</div>
+  return `<div class="role-card ${r === 'wolf' ? 'wolf' : 'good'}" data-act="toggle"><div class="emoji">${ROLE_EMOJI[r]}</div>
     <div class="big ${r === 'wolf' ? 'wolf-c' : 'good-c'}">${S.roleNames[r]}</div>${extra}<div class="muted" style="font-size:13px">点击隐藏</div></div>`;
 }
 
 function sleepView(text = '天黑请闭眼') {
-  return `<div class="panel night"><div class="moon">🌙</div><h2>${text}</h2><p class="muted">第 ${S.day} 夜 · 轮到你时屏幕会出现操作</p></div>`;
+  return `<div class="panel night"><div class="moon">🌙</div><h2 style="margin-top:14px">${text}</h2><p class="muted">第 ${S.day} 夜 · 轮到你时屏幕会出现操作</p></div>`;
 }
 
 function deathText() {
   const d = S.lastDeaths || [];
   return d.length ? `<p class="result wolf-c">昨晚 ${d.map((s) => s + '号').join('、')} 死亡</p>` : `<p class="result good-c">昨晚是平安夜</p>`;
-}
-function voteText() {
-  const v = S.voteResult;
-  if (!v) return '';
-  const head = v.out ? `<p class="result wolf-c">${v.out}号 被放逐出局</p>` : `<p class="result">${v.tie ? '平票，' : ''}无人出局</p>`;
-  return head + '<ul class="list" style="text-align:left">' + v.detail.map((d) => `<li>${d.from}号 → ${d.to ? d.to + '号' : '弃票'}</li>`).join('') + '</ul>';
 }
 function shotText() {
   const s = S.shot;
@@ -166,7 +173,7 @@ function shotText() {
 function hunterPanel() {
   if (S.canShoot) {
     return `<div class="panel"><h2>🔫 你是猎人，可以开枪带走一个人</h2>
-      ${seatGrid((p) => p.alive && p.id !== S.me.id)}
+      ${pgrid((p) => p.alive && p.id !== S.me.id)}
       <div class="row"><button class="btn-ghost" data-act="noshoot">不开枪</button>
       <button class="btn-danger" data-act="shoot" ${sel ? '' : 'disabled'}>开枪${sel ? ' ' + seatOf(sel) + '号' : ''}</button></div></div>`;
   }
@@ -179,13 +186,14 @@ function phaseView() {
 
   if (ph === 'night_wolf') {
     if (me.role === 'wolf' && me.alive) {
-      const votes = S.wolf.votes.map((w) => `<li>${w.seat}号 ${esc(w.name)}${w.me ? '（我）' : ''} → ${
-        w.target === 'none' ? '<b>空刀</b>' : w.target ? `<b>${w.target}号</b>` : '<span class="muted">还没选</span>'}</li>`).join('');
+      const marks = {}, none = [];
+      S.wolf.votes.forEach((w) => { if (w.target === 'none') none.push(w.seat); else if (w.target) (marks[w.target] = marks[w.target] || []).push(w.seat); });
+      const mine = S.wolf.myTarget === 'none';
       return `<div class="panel"><h2 class="wolf-c">🐺 狼人请选择今晚要杀的人</h2>
-        <p class="muted">所有狼人选同一个才生效，可以随时更改</p>
-        ${seatGrid((p) => p.alive)}
-        <button class="btn-ghost full ${S.wolf.myTarget === 'none' ? 'sel' : ''}" data-act="wolfnone" style="${S.wolf.myTarget === 'none' ? 'border-color:var(--accent);color:var(--accent)' : ''}">空刀（今晚不杀人）</button>
-        <ul class="list">${votes}</ul>
+        <p class="muted">所有狼人选同一个才生效，可以随时更改。小头像是队友的选择</p>
+        ${pgrid((p) => p.alive, { marks, dim: false })}
+        <button class="btn-ghost full nonebtn" data-act="wolfnone" style="${mine ? 'border-color:var(--accent);color:var(--accent)' : ''}">空刀（今晚不杀人）
+          ${none.map((s) => av(s, 'sm')).join('')}</button>
         ${S.wolf.agreed ? '<p class="result wolf-c">意见一致，即将确认…</p>' : ''}</div>`;
     }
     return sleepView();
@@ -194,13 +202,14 @@ function phaseView() {
   if (ph === 'night_seer') {
     if (me.role === 'seer' && me.alive && S.seer.canCheck) {
       return `<div class="panel"><h2>🔮 预言家请选择要查验的人</h2>
-        ${seatGrid((p) => p.alive && p.id !== me.id)}
+        ${pgrid((p) => p.alive && p.id !== me.id)}
         <button class="btn-primary full" data-act="seer" ${sel ? '' : 'disabled'}>查验${sel ? ' ' + seatOf(sel) + '号' : ''}</button></div>`;
     }
     if (me.role === 'seer' && me.alive && S.seer.ok) return sleepView('已完成，请闭眼');
     if (me.role === 'seer' && me.alive && S.seer.done) {
       const l = S.seer.log[S.seer.log.length - 1];
-      return `<div class="panel center"><h2>查验结果</h2><p class="result">${l.seat}号 ${esc(l.name)} 是 ${l.wolf ? '<span class="wolf-c">狼人 🐺</span>' : '<span class="good-c">好人 👍</span>'}</p>
+      return `<div class="panel center"><h2>查验结果</h2><div style="margin:10px 0">${av(l.seat, 'xl')}</div>
+        <p class="result">${l.seat}号 ${esc(l.name)} 是 ${l.wolf ? '<span class="wolf-c">狼人 🐺</span>' : '<span class="good-c">好人 👍</span>'}</p>
         <button class="btn-primary full" data-act="seerok">我看完了</button></div>`;
     }
     return sleepView();
@@ -213,9 +222,9 @@ function phaseView() {
       if (!w.save) html += `<p class="muted">解药已用完，你无法得知今晚谁被杀</p>`;
       else if (!w.victim) html += `<p>今晚狼人没有杀人</p>`;
       else if (!w.canSave) html += `<p>今晚 <b class="wolf-c">你自己</b> 被狼人杀了，女巫不能自救</p>`;
-      else html += `<p>今晚 <b class="wolf-c">${w.victim}号 ${nameOfSeat(w.victim)}</b> 被狼人杀了</p><button class="btn-good full" data-act="save">💊 使用解药救他</button>`;
+      else html += `<p style="display:flex;align-items:center;gap:10px">今晚 ${av(w.victim, 'sm')} <b class="wolf-c">${w.victim}号 ${nameOfSeat(w.victim)}</b> 被狼人杀了</p><button class="btn-good full" data-act="save">💊 使用解药救他</button>`;
       if (w.poison) {
-        html += `<p style="margin-top:16px">要使用毒药吗？</p>${seatGrid((p) => p.alive && p.id !== me.id)}
+        html += `<p style="margin-top:16px">要使用毒药吗？</p>${pgrid((p) => p.alive && p.id !== me.id)}
           <button class="btn-danger full" data-act="poison" ${sel ? '' : 'disabled'}>☠️ 毒死${sel ? ' ' + seatOf(sel) + '号' : ''}</button>`;
       }
       html += `<button class="btn-ghost full" style="margin-top:12px" data-act="witchskip">不用药</button></div>`;
@@ -230,27 +239,29 @@ function phaseView() {
   }
 
   if (ph === 'vote') {
-    if (!me.alive) return `<div class="panel center"><h2>🗳️ 投票中</h2><p class="muted">你已出局，无法投票</p><p>${S.votedCount}/${S.aliveCount} 已投票</p></div>`;
+    const stat = (p) => (p.alive ? (S.votedSeats.includes(p.seat) ? '✓ 已投' : '思考中') : '');
+    const statOk = (p) => p.alive && S.votedSeats.includes(p.seat);
+    if (!me.alive) return `<div class="panel"><h2>🗳️ 投票中</h2><p class="muted">你已出局，只能围观 · 已投 ${S.votedCount}/${S.aliveCount}</p>${pgrid(() => false, { stat, statOk, dim: false })}</div>`;
     const cur = S.myVote ? (S.myVote === 'skip' ? '弃票' : seatOf(S.myVote) + '号') : null;
-    return `<div class="panel"><h2>🗳️ 投票放逐一名玩家</h2>
-      <p class="muted">${cur ? `你已投：<b style="color:var(--accent)">${cur}</b>（可修改）` : '选择你怀疑的人'} · ${S.votedCount}/${S.aliveCount} 已投</p>
-      ${seatGrid((p) => p.alive && p.id !== me.id)}
-      <div class="row"><button class="btn-ghost" data-act="voteskip">弃票</button>
-      <button class="btn-primary" data-act="vote" ${sel ? '' : 'disabled'}>投给${sel ? ' ' + seatOf(sel) + '号' : ''}</button></div></div>`;
+    return `<div class="panel"><h2>🗳️ 谁是狼人？</h2>
+      <p class="muted">${cur ? `你已投：<b style="color:var(--accent)">${cur}</b>（可修改）` : '点一个人，再按确认'} · 已投 ${S.votedCount}/${S.aliveCount}</p>
+      ${pgrid((p) => p.alive && p.id !== me.id, { stat, statOk })}</div>
+      <div class="sticky"><button class="btn-ghost" data-act="voteskip">弃票</button>
+      <button class="btn-primary" data-act="vote" ${sel ? '' : 'disabled'}>投给${sel ? ' ' + seatOf(sel) + '号' : ''}</button></div>`;
   }
 
   if (ph === 'day_result') {
-    return `<div class="panel center"><h2>投票结果</h2>${voteText()}${shotText()}<p class="muted">等待主持人进入黑夜</p></div>${hunterPanel()}`;
+    return `<div class="panel">${voteBoard(S, once('reveal' + S.day), 'lg')}</div>${S.shot ? `<div class="panel center">${shotText()}</div>` : ''}<p class="muted center">等待主持人进入黑夜</p>${hunterPanel()}`;
   }
 
   if (ph === 'over') {
     const win = S.winner === 'wolf';
     const mine = (me.role === 'wolf') === win;
-    return `<div class="panel center"><div style="font-size:56px">${win ? '🐺' : '🏆'}</div>
-      <h2 class="${win ? 'wolf-c' : 'good-c'}" style="font-size:26px">${win ? '狼人获胜' : '好人获胜'}</h2>
+    return `<div class="panel center"><div style="font-size:58px">${win ? '🐺' : '🏆'}</div>
+      <h2 class="${win ? 'wolf-c' : 'good-c'}" style="font-size:28px">${win ? '狼人获胜' : '好人获胜'}</h2>
       <p class="result">${mine ? '🎉 你赢了！' : '😢 你输了'}</p>
       <ul class="list" style="text-align:left">${S.reveal.map((r) =>
-        `<li style="${r.alive ? '' : 'opacity:.55'}">${r.seat}号 ${nameOfSeat(r.seat)} — ${ROLE_EMOJI[r.role]} ${S.roleNames[r.role]}${r.alive ? '' : ' 💀'}</li>`).join('')}</ul>
+        `<li style="${r.alive ? '' : 'opacity:.55'}">${av(r.seat, 'sm')} <span style="flex:1">${nameOfSeat(r.seat)}</span> ${ROLE_EMOJI[r.role]} ${S.roleNames[r.role]}${r.alive ? '' : ' 💀'}</li>`).join('')}</ul>
       <p class="muted">等待主持人开始新一局</p></div>`;
   }
   return '';
@@ -271,10 +282,7 @@ function render(phase) {
     return;
   }
   if (S.phase === 'lobby') { $app.innerHTML = lobbyView(); return; }
-  const me = S.me;
-  $app.innerHTML = `<div class="bar"><span class="chip">${me.seat} 号 · ${esc(me.name)}</span>
-    <span class="chip">${me.alive ? '存活' : '💀 已出局'}</span></div>
-    ${roleCard()}${phaseView()}${logView()}`;
+  $app.innerHTML = `${topBar()}${roleCard()}${phaseView()}${logView()}`;
 }
 
 // ---------- 事件 ----------
@@ -305,7 +313,7 @@ document.addEventListener('click', async (e) => {
     case 'poison': if (sel) await act({ type: 'witch', poison: sel }); break;
     case 'witchskip': await act({ type: 'witch' }); break;
     case 'vote': if (sel) await act({ type: 'vote', target: sel }); break;
-    case 'voteskip': await act({ type: 'vote', target: 'skip' }); break;
+    case 'voteskip': sel = null; await act({ type: 'vote', target: 'skip' }); break;
     case 'shoot': if (sel) await act({ type: 'shoot', target: sel }); break;
     case 'noshoot': await act({ type: 'shoot', target: 'none' }); break;
   }

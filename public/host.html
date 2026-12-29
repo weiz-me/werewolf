@@ -6,59 +6,70 @@
 <title>狼人杀 主屏幕</title>
 <link rel="stylesheet" href="/style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/ui.js"></script>
 <style>
-  #app { max-width: 1200px; margin: 0 auto; padding: 24px; min-height: 100vh; display: flex; flex-direction: column; }
+  #app { max-width: 1280px; margin: 0 auto; padding: 22px 28px 28px; min-height: 100vh; display: flex; flex-direction: column; gap: 18px; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  header h1 { margin: 0; font-size: 28px; }
-  .banner { text-align: center; margin: 24px 0; }
-  .banner .icon { font-size: 80px; line-height: 1; }
-  .banner .title { font-size: 44px; font-weight: 800; margin: 12px 0 6px; }
-  .banner .desc { font-size: 22px; color: var(--muted); }
-  .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 10px 0 24px; }
-  .seat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 10px; text-align: center; position: relative; transition: .3s; }
-  .seat .n { font-size: 44px; font-weight: 800; }
-  .seat .nm { font-size: 18px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .seat .role { margin-top: 6px; font-size: 16px; }
-  .seat.dead { opacity: .35; filter: grayscale(1); }
-  .seat.dead .n::after { content: ' 💀'; font-size: 26px; }
-  .seat.hl { border-color: var(--wolf); box-shadow: 0 0 0 2px var(--wolf); opacity: 1; filter: none; }
-  .seat .dot { position: absolute; top: 10px; left: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
-  .seat .dot.off { background: #666; }
-  .seat .x { position: absolute; top: 6px; right: 8px; padding: 2px 8px; background: transparent; color: var(--muted); }
-  .seat.empty { border-style: dashed; color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 18px; }
-  .controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: auto; padding-top: 16px; }
-  .controls button { font-size: 20px; padding: 14px 28px; }
-  .join { display: flex; gap: 28px; align-items: center; justify-content: center; background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin: 10px 0 16px; flex-wrap: wrap; }
-  .join .url { font-size: 34px; font-weight: 800; color: var(--accent); word-break: break-all; }
-  #qr { background: #fff; padding: 10px; border-radius: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+  .brand i { font-style: normal; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, #7c5cff, #38bdf8); box-shadow: 0 6px 20px rgba(124, 92, 255, 0.4); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; color: var(--muted); }
+
+  .stage { text-align: center; padding: 6px 0 2px; }
+  .stage .icon { font-size: 72px; line-height: 1; filter: drop-shadow(0 8px 30px rgba(255, 200, 87, 0.35)); animation: float 5s ease-in-out infinite; }
+  .stage .title { font-size: 46px; font-weight: 900; letter-spacing: 1px; margin: 10px 0 4px; }
+  .stage .desc { font-size: 21px; color: var(--muted); }
+  .stage .shot { font-size: 24px; font-weight: 700; margin-top: 10px; color: var(--text); }
+
+  .join { display: flex; gap: 30px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .join .url { font-size: 34px; font-weight: 900; color: var(--accent); word-break: break-all; letter-spacing: 0.5px; }
+  #qr { background: #fff; padding: 10px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
   #qr:empty { display: none; }
-  .cfg { background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 16px 20px; margin-bottom: 16px; }
-  .cfg-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
-  .cnt { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 14px; padding: 6px 10px; font-size: 18px; }
-  .cnt b { width: 26px; text-align: center; font-size: 22px; }
-  .cnt button { padding: 4px 12px; font-size: 20px; background: var(--bg2); }
-  .cfg .info { text-align: center; margin-top: 10px; }
-  .votes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; font-size: 20px; }
-  .votes span { background: var(--card); padding: 6px 14px; border-radius: 999px; }
-  .small { font-size: 15px !important; padding: 8px 14px !important; }
-  .shot { font-size: 26px; font-weight: 700; margin-top: 10px; color: var(--text); }
-  details.log { background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; padding: 12px 18px; margin-top: 16px; }
+
+  .cfg { display: flex; flex-direction: column; gap: 12px; }
+  .cfg-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+  .stepper { display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 16px; padding: 6px 8px 6px 14px; font-size: 17px; }
+  .stepper b { width: 24px; text-align: center; font-size: 22px; }
+  .stepper button { padding: 2px 12px; font-size: 20px; border-radius: 10px; }
+  .cfg .info { text-align: center; color: var(--muted); }
+  .small { font-size: 14px !important; padding: 8px 14px !important; }
+
+  .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+  .hcard { padding: 22px 8px 16px; gap: 8px; }
+  .hcard .nm { font-size: 19px; color: var(--text); }
+  .hcard .role { font-size: 16px; font-weight: 700; }
+  .hcard.empty { border-style: dashed; background: transparent; color: var(--muted); justify-content: center; min-height: 150px; font-size: 17px; }
+  .dot { position: absolute; top: 12px; left: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 10px var(--good); }
+  .dot.off { background: #667; box-shadow: none; }
+  .x { position: absolute; top: 6px; right: 8px; padding: 2px 8px; background: transparent; border: 0; color: var(--muted); }
+
+  .votehead { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .votehead .prog { flex: 1; }
+  .votehead b { font-size: 20px; white-space: nowrap; }
+  .vb { --vw: 150px; }
+  .vb.big { --vw: 170px; }
+
+  details.log { padding: 12px 20px; }
   details.log summary { cursor: pointer; font-weight: 700; }
-  details.log li { padding: 3px 0; }
-  @media (max-width: 600px) {
-    #app { padding: 16px; }
-    .banner .title { font-size: 30px; }
-    .join .url { font-size: 22px; }
+  details.log li { padding: 3px 0; color: var(--muted); }
+
+  .controls {
+    position: sticky; bottom: 16px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; align-items: center;
+    margin: auto auto 0; padding: 12px 16px; border-radius: 26px;
+    background: rgba(10, 14, 35, 0.62); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--line); box-shadow: 0 16px 50px rgba(0, 0, 0, 0.4);
   }
+  .controls button { font-size: 20px; padding: 14px 30px; }
+  .controls .small { font-size: 14px; padding: 9px 15px; }
+  @media (max-width: 700px) { #app { padding: 16px; } .stage .title { font-size: 30px; } .join .url { font-size: 22px; } }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
 const $app = document.getElementById('app');
-let S = null, phaseKey = '', voiceOn = true, logOpen = false;
+let S = null, phaseKey = '', voiceOn = true, logOpen = false, lastSig = '', lastShot = '';
 try { voiceOn = localStorage.getItem('ww_voice') !== '0'; } catch (e) {}
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ROLE_EMOJI = { wolf: '🐺', seer: '🔮', witch: '🧪', hunter: '🔫', villager: '👨‍🌾' };
 
 function toast(msg) {
@@ -97,7 +108,7 @@ function narrate() {
 
 // ---------- 渲染 ----------
 function banner() {
-  const B = (icon, title, desc = '') => `<div class="banner"><div class="icon">${icon}</div><div class="title">${title}</div><div class="desc">${desc}</div></div>`;
+  const B = (icon, title, desc = '') => `<div class="stage"><div class="icon">${icon}</div><div class="title">${title}</div><div class="desc">${desc}</div></div>`;
   const shot = S.shot ? `<div class="shot">🔫 ${S.shot.target ? `猎人 ${S.shot.hunter}号 开枪带走了 <span class="wolf-c">${S.shot.target}号</span>` : `猎人 ${S.shot.hunter}号 选择不开枪`}</div>` : '';
   const pending = S.hunterPending ? '<div class="shot">🔫 等猎人决定是否开枪…</div>' : '';
   switch (S.phase) {
@@ -106,12 +117,8 @@ function banner() {
     case 'night_seer': return B('🔮', `第 ${S.day} 夜`, '预言家正在查验…');
     case 'night_witch': return B('🧪', `第 ${S.day} 夜`, '女巫正在行动…');
     case 'day': return B('☀️', `第 ${S.day} 天 · 天亮了`, (S.lastDeaths.length ? `<span class="wolf-c">昨晚 ${seats(S.lastDeaths)} 死亡</span>` : '<span class="good-c">昨晚是平安夜</span>') + shot + pending);
-    case 'vote': return B('🗳️', '投票放逐', `已投票 ${S.votedCount} / ${S.aliveCount}`);
-    case 'day_result': {
-      const v = S.voteResult;
-      return B('⚖️', v.out ? `<span class="wolf-c">${v.out}号 被放逐</span>` : `${v.tie ? '平票，' : ''}无人出局`,
-        '<div class="votes">' + v.detail.map((d) => `<span>${d.from}号 → ${d.to ? d.to + '号' : '弃票'}</span>`).join('') + '</div>' + shot + pending);
-    }
+    case 'vote': return B('🗳️', '谁是狼人？', '投票放逐一名玩家');
+    case 'day_result': return B('⚖️', '投票结果', shot + pending);
     case 'over': return B(S.winner === 'wolf' ? '🐺' : '🏆', `<span class="${S.winner === 'wolf' ? 'wolf-c' : 'good-c'}">${S.winner === 'wolf' ? '狼人获胜' : '好人获胜'}</span>`, '身份揭晓');
   }
   return '';
@@ -119,27 +126,44 @@ function banner() {
 
 function configBox() {
   const n = S.players.length, total = S.configTotal, ok = total === n;
-  const counters = S.roleOrder.map((r) => `<div class="cnt">${ROLE_EMOJI[r]} ${S.roleNames[r]}
+  const counters = S.roleOrder.map((r) => `<div class="stepper">${ROLE_EMOJI[r]} ${S.roleNames[r]}
     <button data-cfg="${r}" data-d="-1">−</button><b>${S.config[r]}</b><button data-cfg="${r}" data-d="1">+</button></div>`).join('');
-  return `<div class="cfg"><div class="cfg-row">${counters}<button class="btn-ghost small" data-h="auto">按人数自动配置</button></div>
-    <div class="info">身份 <b class="${ok ? 'good-c' : 'wolf-c'}">${total}</b> / 玩家 <b>${n}</b>${ok ? '' : ' <span class="wolf-c">（数量要一致才能开始）</span>'}
-    · 胜负规则：<button class="btn-ghost small" data-h="rule">${esc(S.ruleName)} ⇄</button></div></div>`;
+  return `<div class="panel cfg"><div class="cfg-row">${counters}<button class="btn-ghost small" data-h="auto">按人数自动配置</button></div>
+    <div class="info">身份 <b class="${ok ? 'good-c' : 'wolf-c'}">${total}</b> / 玩家 <b style="color:var(--text)">${n}</b>${ok ? '' : ' <span class="wolf-c">（数量要一致才能开始）</span>'}
+    · 胜负规则：<button class="small" data-h="rule">${esc(S.ruleName)} ⇄</button></div></div>`;
 }
 
 function seatCards() {
-  const hl = S.phase === 'day' ? [...S.lastDeaths] : S.phase === 'day_result' && S.voteResult.out ? [S.voteResult.out] : [];
-  if (S.shot?.target && (S.phase === 'day' || S.phase === 'day_result')) hl.push(S.shot.target);
+  const hl = S.phase === 'day' ? [...S.lastDeaths] : [];
+  if (S.shot?.target && S.phase === 'day') hl.push(S.shot.target);
   const roleOf = (seat) => S.reveal?.find((r) => r.seat === seat)?.role;
+  const lobby = S.phase === 'lobby';
   let html = S.players.map((p) => {
     const r = roleOf(p.seat);
-    return `<div class="seat ${p.alive ? '' : 'dead'} ${hl.includes(p.seat) ? 'hl' : ''}">
-      <span class="dot ${p.online ? '' : 'off'}" title="${p.online ? '在线' : '离线'}"></span>
-      ${S.phase === 'lobby' ? `<button class="x" data-kick="${p.id}" title="移除">✕</button>` : ''}
-      <div class="n">${p.seat}</div><div class="nm">${esc(p.name)}</div>
+    return `<div class="pcard hcard ${p.alive ? '' : 'dead'} ${hl.includes(p.seat) ? 'hl' : ''}">
+      <span class="dot ${p.online ? '' : 'off'}" data-dot="${p.id}" title="${p.online ? '在线' : '离线'}"></span>
+      ${lobby ? `<button class="x" data-kick="${p.id}" title="移除">✕</button>` : ''}
+      ${av(p.seat, 'xl')}<div class="nm">${esc(p.name)}</div>
       ${r ? `<div class="role ${r === 'wolf' ? 'wolf-c' : 'good-c'}">${ROLE_EMOJI[r]} ${S.roleNames[r]}</div>` : ''}</div>`;
   }).join('');
-  if (S.phase === 'lobby') for (let i = S.players.length; i < Math.max(6, S.configTotal); i++) html += `<div class="seat empty">等待加入…</div>`;
+  if (lobby) for (let i = S.players.length; i < Math.max(6, S.configTotal); i++) html += `<div class="pcard hcard empty">等待加入…</div>`;
   return `<div class="seats">${html}</div>`;
+}
+
+function voteScreen() {
+  const alive = S.players.filter((p) => p.alive);
+  const pct = alive.length ? Math.round((S.votedCount / alive.length) * 100) : 0;
+  return `<div class="panel"><div class="votehead"><b>已投票 ${S.votedCount} / ${S.aliveCount}</b><div class="prog"><i style="width:${pct}%"></i></div></div>
+    <div class="vb big">${S.players.map((p) => {
+      const v = S.votedSeats.includes(p.seat);
+      return pcard(p, { size: 'xl', stat: p.alive ? (v ? '✓ 已投票' : '思考中…') : '💀 已出局', statOk: v });
+    }).join('')}</div></div>`;
+}
+
+function mainArea() {
+  if (S.phase === 'vote') return voteScreen();
+  if (S.phase === 'day_result') return `<div class="panel">${voteBoard(S, once('reveal' + S.day), 'xl')}</div>`;
+  return seatCards();
 }
 
 function controls() {
@@ -160,24 +184,28 @@ function controls() {
 
 function joinBox() {
   const url = S.urls[0] || location.origin;
-  return `<div class="join"><div id="qr"></div><div><div class="muted">${S.cloud ? '手机扫码或打开：' : '手机连同一个 WiFi，扫码或打开：'}</div><div class="url">${esc(url)}</div>
+  return `<div class="panel join"><div id="qr"></div><div><div class="muted">${S.cloud ? '手机扫码或打开：' : '手机连同一个 WiFi，扫码或打开：'}</div><div class="url">${esc(url)}</div>
     ${S.urls.length > 1 ? `<div class="muted" style="margin-top:6px">其他地址：${S.urls.slice(1).map(esc).join('  ')}</div>` : ''}</div></div>`;
 }
 
 function logBox() {
   if (!S.log.length) return '';
-  return `<details class="log" ${logOpen ? 'open' : ''}><summary>📜 游戏记录</summary><ul>${S.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>`;
+  return `<details class="panel log" ${logOpen ? 'open' : ''}><summary>📜 游戏记录</summary><ul>${S.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>`;
 }
 
 function render() {
   document.body.classList.toggle('daytime', !S.phase.startsWith('night'));
   const lobby = S.phase === 'lobby';
-  $app.innerHTML = `<header><h1>🐺 狼人杀</h1><span class="muted">${lobby ? '' : S.roleSummary + ' · ' + esc(S.ruleName.split('（')[0])}</span></header>
-    ${banner()}${lobby ? joinBox() + configBox() : ''}${seatCards()}${logBox()}${controls()}`;
+  $app.innerHTML = `<header><div class="brand"><i>🐺</i>狼人杀</div>
+    <div class="chips">${lobby ? '' : `<span class="chip">${S.roleSummary}</span><span class="chip">${esc(S.ruleName.split('（')[0])}</span>`}</div></header>
+    ${banner()}${lobby ? joinBox() + configBox() : ''}${mainArea()}${logBox()}${controls()}`;
   const qr = document.getElementById('qr');
   if (qr && window.QRCode) new QRCode(qr, { text: S.urls[0] || location.origin, width: 150, height: 150 });
   const d = document.querySelector('details.log');
   if (d) d.addEventListener('toggle', () => (logOpen = d.open));
+}
+function updateDots() {
+  for (const p of S.players) document.querySelector(`[data-dot="${p.id}"]`)?.classList.toggle('off', !p.online);
 }
 
 let confirmArmed = 0;
@@ -199,7 +227,6 @@ document.addEventListener('click', (e) => {
   host({ type: b.dataset.h });
 });
 
-let lastShot = '';
 function connect() {
   const es = new EventSource('/events?host=1');
   es.onmessage = (e) => {
@@ -213,7 +240,10 @@ function connect() {
       say(shotSpeech() + (S.phase === 'day' ? '请大家依次发言。' : ''));
     }
     lastShot = shotKey;
-    render();
+    // 没有实质变化（比如只是有人上下线）就不重画，避免打断动画
+    const sig = JSON.stringify(S, (k, v) => (k === 'online' ? undefined : v));
+    if (sig !== lastSig) { lastSig = sig; render(); }
+    updateDots();
   };
 }
 connect();
