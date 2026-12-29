@@ -200,15 +200,29 @@ async function handle(game, msg) {
   }
 }
 
-// 处理一条 JSON-RPC 消息；通知（没有 id）和对方的回复不需要回应
+// 处理一条 JSON-RPC 消息，返回要回的消息；通知（没有 id）和对方的回复返回 null
+async function reply(game, msg) {
+  if (!msg || typeof msg !== 'object' || msg.id == null || !msg.method) return null;
+  try {
+    return { jsonrpc: '2.0', id: msg.id, result: await handle(game, msg) };
+  } catch (err) {
+    return { jsonrpc: '2.0', id: msg.id, error: { code: err.code || -32603, message: err.message || String(err) } };
+  }
+}
+
 function onMessage(game, raw, send) {
   let msg;
   try { msg = JSON.parse(raw); } catch { return; }
-  if (!msg || typeof msg !== 'object' || msg.id == null || !msg.method) return;
-  handle(game, msg).then(
-    (result) => send({ jsonrpc: '2.0', id: msg.id, result }),
-    (err) => send({ jsonrpc: '2.0', id: msg.id, error: { code: err.code || -32603, message: err.message || String(err) } }),
-  );
+  reply(game, msg).then((r) => r && send(r));
+}
+
+// MCP Streamable HTTP：POST 一条（或一批）JSON-RPC，直接回 JSON
+async function httpMcp(game, body) {
+  if (Array.isArray(body)) {
+    const out = (await Promise.all(body.map((m) => reply(game, m)))).filter(Boolean);
+    return out.length ? out : null;
+  }
+  return reply(game, body);
 }
 
 // ---------------- 连接小智 MCP 接入点 ----------------
@@ -269,4 +283,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { makeGame, describe, rulesText, handle, onMessage, connectXiaozhi, TOOLS };
+module.exports = { makeGame, describe, rulesText, handle, reply, onMessage, httpMcp, connectXiaozhi, TOOLS };

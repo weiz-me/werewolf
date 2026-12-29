@@ -4,6 +4,38 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const colorOf = (seat) => COLORS[(seat - 1) % COLORS.length];
 const av = (seat, cls = '') => `<span class="av ${cls}" style="--c:${colorOf(seat)}">${seat}</span>`;
 
+// 背景场景：晚上星空 + 月亮 + 亮灯的村庄；body 加上 daytime 后月落日出
+const SCENE = `<div class="sky night"></div><div class="sky day"></div>
+<div class="stars"><i class="s1"></i><i class="s2"></i></div>
+<div class="moon"></div><div class="sun"></div>
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<svg class="land" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <path class="far" d="M0 205 C180 150 360 160 520 190 C700 228 860 150 1040 158 C1220 166 1330 205 1440 190 L1440 360 L0 360Z"/>
+  <rect class="house" x="600" y="200" width="70" height="60"/><polygon class="roof" points="590,203 635,166 680,203"/>
+  <rect class="house" x="690" y="188" width="92" height="72"/><polygon class="roof" points="680,191 736,148 792,191"/>
+  <rect class="house" x="800" y="164" width="38" height="96"/><polygon class="roof" points="795,167 819,122 843,167"/>
+  <rect class="house" x="852" y="206" width="66" height="54"/><polygon class="roof" points="845,209 885,178 925,209"/>
+  <g filter="url(#glow)">
+    <rect class="win" x="626" y="218" width="16" height="16" rx="2"/><rect class="win" x="705" y="206" width="16" height="16" rx="2"/>
+    <rect class="win" x="750" y="206" width="16" height="16" rx="2"/><rect class="win" x="811" y="184" width="16" height="22" rx="8"/>
+    <rect class="win" x="877" y="222" width="16" height="14" rx="2"/>
+  </g>
+  <path class="near" d="M0 272 C220 232 420 252 640 278 C860 304 1060 238 1260 248 C1350 252 1400 264 1440 260 L1440 360 L0 360Z"/>
+  <polygon class="pine" points="120,268 140,206 160,268"/><polygon class="pine" points="160,264 176,218 192,264"/>
+  <polygon class="pine" points="1180,252 1200,192 1220,252"/><polygon class="pine" points="1222,250 1240,202 1258,250"/>
+  <polygon class="pine" points="1290,256 1304,216 1318,256"/>
+</svg>`;
+function mountScene() {
+  if (document.getElementById('scene')) return;
+  const s = document.createElement('div');
+  s.id = 'scene';
+  s.innerHTML = SCENE;
+  document.body.prepend(s);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountScene);
+else mountScene();
+
 // 某个动画只播放一次（重新渲染时直接显示最终状态）
 const _seen = new Set();
 const once = (k) => (_seen.has(k) ? false : (_seen.add(k), true));

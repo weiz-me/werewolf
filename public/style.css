@@ -16,32 +16,87 @@ html, body { margin: 0; min-height: 100%; }
 body {
   font-family: var(--font);
   color: var(--text);
-  background:
-    radial-gradient(1100px 620px at 82% -12%, rgba(124, 92, 255, 0.38), transparent 60%),
-    radial-gradient(900px 520px at -5% 105%, rgba(56, 189, 248, 0.2), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+  background: #050816;
   -webkit-font-smoothing: antialiased;
 }
 body.daytime {
-  background:
-    radial-gradient(1100px 700px at 72% -18%, rgba(255, 196, 120, 0.42), transparent 60%),
-    radial-gradient(900px 600px at 0% 105%, rgba(99, 102, 241, 0.4), transparent 60%),
-    #1b2352;
-  background-attachment: fixed;
+  background: #7fb2ee;
+  --card: rgba(16, 22, 58, 0.55); /* 白天背景亮，卡片加深保证文字清楚 */
 }
-/* 夜晚的星星 */
-body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.75; transition: opacity 0.8s;
-  background-image:
-    radial-gradient(1.6px 1.6px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 34% 62%, #fffa, transparent),
-    radial-gradient(1.4px 1.4px at 58% 12%, #fff, transparent), radial-gradient(1px 1px at 76% 44%, #fff9, transparent),
-    radial-gradient(1.6px 1.6px at 90% 78%, #fff, transparent), radial-gradient(1px 1px at 22% 86%, #fff9, transparent),
-    radial-gradient(1.2px 1.2px at 46% 36%, #fff8, transparent), radial-gradient(1px 1px at 68% 90%, #fffa, transparent),
-    radial-gradient(1.2px 1.2px at 5% 50%, #fff8, transparent), radial-gradient(1.4px 1.4px at 96% 22%, #fff, transparent);
-}
-body.daytime::before { opacity: 0; }
 #app, main { position: relative; z-index: 1; }
+body.daytime .stage, body.daytime header, body.daytime .hero, body.daytime .bar { text-shadow: 0 2px 12px rgba(10, 20, 60, 0.55); }
+body.daytime .stage .desc, body.daytime .hero .muted { color: rgba(255, 255, 255, 0.9); }
+
+/* ---------- 背景场景：晚上星空月亮，白天日出蓝天 ---------- */
+#scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#scene .sky { position: absolute; inset: 0; transition: opacity 1.8s ease; }
+#scene .night { background: linear-gradient(180deg, #03050f 0%, #0a1130 42%, #18204f 72%, #2b2563 100%); }
+#scene .day { background: linear-gradient(180deg, #3d86dc 0%, #86bdf0 42%, #ffd9ac 78%, #ffb17a 100%); opacity: 0; }
+body.daytime #scene .day { opacity: 1; }
+#scene .stars { position: absolute; inset: 0 0 30% 0; transition: opacity 1.4s ease; }
+body.daytime #scene .stars { opacity: 0; }
+#scene .stars i { position: absolute; inset: 0; }
+#scene .stars .s1 {
+  background-image:
+    radial-gradient(1.8px 1.8px at 8% 14%, #fff, transparent), radial-gradient(1.2px 1.2px at 22% 38%, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 36% 9%, #fff, transparent), radial-gradient(1.2px 1.2px at 51% 30%, #fff, transparent),
+    radial-gradient(2px 2px at 64% 18%, #fff, transparent), radial-gradient(1.2px 1.2px at 78% 44%, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 92% 26%, #fff, transparent), radial-gradient(1.2px 1.2px at 14% 62%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 44% 56%, #fff, transparent), radial-gradient(1.2px 1.2px at 70% 66%, #fff, transparent);
+  animation: twinkle 3.5s ease-in-out infinite alternate;
+}
+#scene .stars .s2 {
+  background-image:
+    radial-gradient(1.4px 1.4px at 4% 34%, #fff, transparent), radial-gradient(1.8px 1.8px at 28% 22%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 40% 44%, #fff, transparent), radial-gradient(1.6px 1.6px at 57% 6%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 72% 30%, #fff, transparent), radial-gradient(1.8px 1.8px at 86% 10%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 96% 52%, #fff, transparent), radial-gradient(1.4px 1.4px at 30% 70%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 60% 50%, #fff, transparent), radial-gradient(1.6px 1.6px at 84% 62%, #fff, transparent);
+  animation: twinkle 4.6s ease-in-out infinite alternate-reverse;
+}
+#scene .moon {
+  position: absolute; top: 9%; right: 12%; width: clamp(64px, 8vw, 116px); aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 62% 38%, rgba(190, 175, 120, 0.35) 0 9%, transparent 10%),
+    radial-gradient(circle at 36% 64%, rgba(190, 175, 120, 0.3) 0 12%, transparent 13%),
+    radial-gradient(circle at 70% 70%, rgba(190, 175, 120, 0.25) 0 6%, transparent 7%),
+    radial-gradient(circle at 35% 32%, #fffdf0, #f4e9b8 60%, #dccb8c);
+  box-shadow: 0 0 50px 14px rgba(255, 240, 180, 0.35), 0 0 150px 60px rgba(255, 240, 180, 0.13);
+  transition: transform 1.8s ease, opacity 1.4s ease;
+}
+body.daytime #scene .moon { transform: translateY(70vh); opacity: 0; }
+#scene .sun {
+  position: absolute; top: 10%; left: 12%; width: clamp(76px, 9vw, 130px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0, #ffd86e 55%, #ffb547);
+  box-shadow: 0 0 70px 26px rgba(255, 205, 100, 0.6), 0 0 200px 90px rgba(255, 170, 80, 0.28);
+  transform: translateY(75vh); opacity: 0; transition: transform 2s ease, opacity 1.6s ease;
+}
+body.daytime #scene .sun { transform: none; opacity: 1; }
+#scene .cloud {
+  position: absolute; left: 0; width: 160px; height: 46px; border-radius: 46px; background: #fff;
+  box-shadow: 46px -20px 0 4px #fff, 92px -4px 0 -2px #fff;
+  opacity: 0; transition: opacity 1.6s ease; animation: drift 110s linear infinite;
+}
+body.daytime #scene .cloud { opacity: 0.8; }
+#scene .c1 { top: 16%; animation-delay: -20s; }
+#scene .c2 { top: 30%; transform: scale(0.7); animation-duration: 150s; animation-delay: -95s; }
+#scene .c3 { top: 8%; animation-duration: 130s; animation-delay: -60s; }
+#scene .land { position: absolute; left: 0; bottom: 0; width: 100%; height: 34vh; }
+#scene .land * { transition: fill 1.8s ease, opacity 1.8s ease; }
+#scene .far { fill: #0e1535; }
+#scene .near { fill: #060a1c; }
+#scene .house { fill: #0c1331; }
+#scene .roof { fill: #070b21; }
+#scene .pine { fill: #04070f; }
+#scene .win { fill: #ffd77a; }
+body.daytime #scene .far { fill: #74a079; }
+body.daytime #scene .near { fill: #4c7b58; }
+body.daytime #scene .house { fill: #eadcc2; }
+body.daytime #scene .roof { fill: #c0563f; }
+body.daytime #scene .pine { fill: #2e5c3e; }
+body.daytime #scene .win { fill: #50637e; }
+@keyframes twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(115vw); } }
 
 button {
   font: inherit; color: inherit; cursor: pointer;

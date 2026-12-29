@@ -468,6 +468,27 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/healthz') return json(res, 200, { ok: true });
 
+    // MCP 链接（Streamable HTTP），给小智或其他 MCP 客户端用：https://<域名>/mcp
+    if (url.pathname === '/mcp') {
+      const cors = {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'content-type, mcp-session-id, mcp-protocol-version, authorization',
+        'access-control-allow-methods': 'POST, OPTIONS',
+      };
+      if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+      if (req.method !== 'POST') { res.writeHead(405, { ...cors, allow: 'POST', 'content-type': 'text/plain; charset=utf-8' }); return res.end('MCP endpoint: POST JSON-RPC here'); }
+      let body;
+      try { body = await readBody(req); } catch {
+        res.writeHead(400, { ...cors, 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }));
+      }
+      const { makeGame, httpMcp } = require('./xiaozhi/xiaozhi-mcp');
+      const out = await httpMcp(makeGame(`http://127.0.0.1:${PORT}`), body);
+      if (!out) { res.writeHead(202, cors); return res.end(); }
+      res.writeHead(200, { ...cors, 'content-type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify(out));
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/join') {
       const b = await readBody(req);
       const existing = b.id && byId(b.id);
