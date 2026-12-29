@@ -1,0 +1,13 @@
+{
+  "name": "werewolf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "狼人杀 — 电脑当主屏幕，手机加入",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

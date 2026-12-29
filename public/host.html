@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>狼人杀 主屏幕</title>
+<link rel="stylesheet" href="/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  #app { max-width: 1200px; margin: 0 auto; padding: 24px; min-height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  header h1 { margin: 0; font-size: 28px; }
+  .banner { text-align: center; margin: 24px 0; }
+  .banner .icon { font-size: 80px; line-height: 1; }
+  .banner .title { font-size: 44px; font-weight: 800; margin: 12px 0 6px; }
+  .banner .desc { font-size: 22px; color: var(--muted); }
+  .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 10px 0 24px; }
+  .seat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 10px; text-align: center; position: relative; transition: .3s; }
+  .seat .n { font-size: 44px; font-weight: 800; }
+  .seat .nm { font-size: 18px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat .role { margin-top: 6px; font-size: 16px; }
+  .seat.dead { opacity: .35; filter: grayscale(1); }
+  .seat.dead .n::after { content: ' 💀'; font-size: 26px; }
+  .seat.hl { border-color: var(--wolf); box-shadow: 0 0 0 2px var(--wolf); opacity: 1; filter: none; }
+  .seat .dot { position: absolute; top: 10px; left: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
+  .seat .dot.off { background: #666; }
+  .seat .x { position: absolute; top: 6px; right: 8px; padding: 2px 8px; background: transparent; color: var(--muted); }
+  .seat.empty { border-style: dashed; color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: auto; padding-top: 16px; }
+  .controls button { font-size: 20px; padding: 14px 28px; }
+  .join { display: flex; gap: 28px; align-items: center; justify-content: center; background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin: 10px 0 16px; flex-wrap: wrap; }
+  .join .url { font-size: 34px; font-weight: 800; color: var(--accent); word-break: break-all; }
+  #qr { background: #fff; padding: 10px; border-radius: 12px; }
+  #qr:empty { display: none; }
+  .cfg { background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 16px 20px; margin-bottom: 16px; }
+  .cfg-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+  .cnt { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 14px; padding: 6px 10px; font-size: 18px; }
+  .cnt b { width: 26px; text-align: center; font-size: 22px; }
+  .cnt button { padding: 4px 12px; font-size: 20px; background: var(--bg2); }
+  .cfg .info { text-align: center; margin-top: 10px; }
+  .votes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; font-size: 20px; }
+  .votes span { background: var(--card); padding: 6px 14px; border-radius: 999px; }
+  .small { font-size: 15px !important; padding: 8px 14px !important; }
+  .shot { font-size: 26px; font-weight: 700; margin-top: 10px; color: var(--text); }
+  details.log { background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; padding: 12px 18px; margin-top: 16px; }
+  details.log summary { cursor: pointer; font-weight: 700; }
+  details.log li { padding: 3px 0; }
+  @media (max-width: 600px) {
+    #app { padding: 16px; }
+    .banner .title { font-size: 30px; }
+    .join .url { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $app = document.getElementById('app');
+let S = null, phaseKey = '', voiceOn = true, logOpen = false;
+try { voiceOn = localStorage.getItem('ww_voice') !== '0'; } catch (e) {}
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ROLE_EMOJI = { wolf: '🐺', seer: '🔮', witch: '🧪', hunter: '🔫', villager: '👨‍🌾' };
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
+}
+async function host(body) {
+  try {
+    const r = await fetch('/api/host', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json(); if (!r.ok) toast(j.error);
+  } catch (e) { toast('连接服务器失败'); }
+}
+
+// ---------- 语音播报 ----------
+function say(text) {
+  if (!voiceOn || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+const seats = (a) => a.map((s) => s + '号').join('、');
+const shotSpeech = () => S.shot ? (S.shot.target ? `猎人开枪，带走了${S.shot.target}号。` : '猎人选择不开枪。') : '';
+function narrate() {
+  const has = (r) => S.config[r] > 0;
+  switch (S.phase) {
+    case 'night_wolf': return say(`第${S.day}夜，天黑请闭眼。狼人请睁眼，互相确认队友，选择今晚要击杀的对象。`);
+    case 'night_seer': return say('狼人请闭眼。预言家请睁眼，请选择你要查验的人。');
+    case 'night_witch': return say(`${has('seer') ? '预言家请闭眼。' : '狼人请闭眼。'}女巫请睁眼，决定是否用药。`);
+    case 'day': return say(`${has('witch') ? '女巫请闭眼。' : ''}天亮了，请大家睁眼。${S.lastDeaths.length ? `昨晚，${seats(S.lastDeaths)}玩家死亡。` : '昨晚是平安夜。'}${S.hunterPending ? '' : '请大家依次发言。'}`);
+    case 'vote': return say('发言结束，请开始投票。');
+    case 'day_result': return say(S.voteResult.out ? `${S.voteResult.out}号玩家被放逐出局，请留遗言。` : '平票，本轮无人出局。');
+    case 'over': return say(`游戏结束，${S.winner === 'wolf' ? '狼人' : '好人'}获胜！`);
+  }
+}
+
+// ---------- 渲染 ----------
+function banner() {
+  const B = (icon, title, desc = '') => `<div class="banner"><div class="icon">${icon}</div><div class="title">${title}</div><div class="desc">${desc}</div></div>`;
+  const shot = S.shot ? `<div class="shot">🔫 ${S.shot.target ? `猎人 ${S.shot.hunter}号 开枪带走了 <span class="wolf-c">${S.shot.target}号</span>` : `猎人 ${S.shot.hunter}号 选择不开枪`}</div>` : '';
+  const pending = S.hunterPending ? '<div class="shot">🔫 等猎人决定是否开枪…</div>' : '';
+  switch (S.phase) {
+    case 'lobby': return B('🐺', '狼人杀', `已加入 ${S.players.length} 人`);
+    case 'night_wolf': return B('🌙', `第 ${S.day} 夜 · 天黑请闭眼`, '狼人正在行动…');
+    case 'night_seer': return B('🔮', `第 ${S.day} 夜`, '预言家正在查验…');
+    case 'night_witch': return B('🧪', `第 ${S.day} 夜`, '女巫正在行动…');
+    case 'day': return B('☀️', `第 ${S.day} 天 · 天亮了`, (S.lastDeaths.length ? `<span class="wolf-c">昨晚 ${seats(S.lastDeaths)} 死亡</span>` : '<span class="good-c">昨晚是平安夜</span>') + shot + pending);
+    case 'vote': return B('🗳️', '投票放逐', `已投票 ${S.votedCount} / ${S.aliveCount}`);
+    case 'day_result': {
+      const v = S.voteResult;
+      return B('⚖️', v.out ? `<span class="wolf-c">${v.out}号 被放逐</span>` : `${v.tie ? '平票，' : ''}无人出局`,
+        '<div class="votes">' + v.detail.map((d) => `<span>${d.from}号 → ${d.to ? d.to + '号' : '弃票'}</span>`).join('') + '</div>' + shot + pending);
+    }
+    case 'over': return B(S.winner === 'wolf' ? '🐺' : '🏆', `<span class="${S.winner === 'wolf' ? 'wolf-c' : 'good-c'}">${S.winner === 'wolf' ? '狼人获胜' : '好人获胜'}</span>`, '身份揭晓');
+  }
+  return '';
+}
+
+function configBox() {
+  const n = S.players.length, total = S.configTotal, ok = total === n;
+  const counters = S.roleOrder.map((r) => `<div class="cnt">${ROLE_EMOJI[r]} ${S.roleNames[r]}
+    <button data-cfg="${r}" data-d="-1">−</button><b>${S.config[r]}</b><button data-cfg="${r}" data-d="1">+</button></div>`).join('');
+  return `<div class="cfg"><div class="cfg-row">${counters}<button class="btn-ghost small" data-h="auto">按人数自动配置</button></div>
+    <div class="info">身份 <b class="${ok ? 'good-c' : 'wolf-c'}">${total}</b> / 玩家 <b>${n}</b>${ok ? '' : ' <span class="wolf-c">（数量要一致才能开始）</span>'}
+    · 胜负规则：<button class="btn-ghost small" data-h="rule">${esc(S.ruleName)} ⇄</button></div></div>`;
+}
+
+function seatCards() {
+  const hl = S.phase === 'day' ? [...S.lastDeaths] : S.phase === 'day_result' && S.voteResult.out ? [S.voteResult.out] : [];
+  if (S.shot?.target && (S.phase === 'day' || S.phase === 'day_result')) hl.push(S.shot.target);
+  const roleOf = (seat) => S.reveal?.find((r) => r.seat === seat)?.role;
+  let html = S.players.map((p) => {
+    const r = roleOf(p.seat);
+    return `<div class="seat ${p.alive ? '' : 'dead'} ${hl.includes(p.seat) ? 'hl' : ''}">
+      <span class="dot ${p.online ? '' : 'off'}" title="${p.online ? '在线' : '离线'}"></span>
+      ${S.phase === 'lobby' ? `<button class="x" data-kick="${p.id}" title="移除">✕</button>` : ''}
+      <div class="n">${p.seat}</div><div class="nm">${esc(p.name)}</div>
+      ${r ? `<div class="role ${r === 'wolf' ? 'wolf-c' : 'good-c'}">${ROLE_EMOJI[r]} ${S.roleNames[r]}</div>` : ''}</div>`;
+  }).join('');
+  if (S.phase === 'lobby') for (let i = S.players.length; i < Math.max(6, S.configTotal); i++) html += `<div class="seat empty">等待加入…</div>`;
+  return `<div class="seats">${html}</div>`;
+}
+
+function controls() {
+  const n = S.players.length;
+  const night = S.phase.startsWith('night');
+  const hp = S.hunterPending;
+  let c = '';
+  if (S.phase === 'lobby') c = `<button class="btn-primary" data-h="start" ${n >= S.min && S.configTotal === n ? '' : 'disabled'}>开始游戏 (${n}人)</button>`;
+  if (S.phase === 'day') c = `<button class="btn-primary" data-h="vote" ${hp ? 'disabled' : ''}>发言结束，开始投票</button>`;
+  if (S.phase === 'vote') c = `<button class="btn-primary" data-h="tally">结束投票并计票</button>`;
+  if (S.phase === 'day_result') c = `<button class="btn-primary" data-h="night" ${hp ? 'disabled' : ''}>进入黑夜 🌙</button>`;
+  if (S.phase === 'over') c = `<button class="btn-primary" data-h="reset">再来一局</button>`;
+  if (night || hp) c += `<button class="btn-ghost small" data-h="force" title="有人掉线卡住时使用">跳过当前步骤</button>`;
+  c += `<button class="btn-ghost small" data-voice>${voiceOn ? '🔊 语音开' : '🔇 语音关'}</button>`;
+  if (S.phase !== 'lobby' && S.phase !== 'over') c += `<button class="btn-ghost small" data-h="reset" data-confirm>结束本局</button>`;
+  return `<div class="controls">${c}</div>`;
+}
+
+function joinBox() {
+  const url = S.urls[0] || location.origin;
+  return `<div class="join"><div id="qr"></div><div><div class="muted">${S.cloud ? '手机扫码或打开：' : '手机连同一个 WiFi，扫码或打开：'}</div><div class="url">${esc(url)}</div>
+    ${S.urls.length > 1 ? `<div class="muted" style="margin-top:6px">其他地址：${S.urls.slice(1).map(esc).join('  ')}</div>` : ''}</div></div>`;
+}
+
+function logBox() {
+  if (!S.log.length) return '';
+  return `<details class="log" ${logOpen ? 'open' : ''}><summary>📜 游戏记录</summary><ul>${S.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>`;
+}
+
+function render() {
+  document.body.classList.toggle('daytime', !S.phase.startsWith('night'));
+  const lobby = S.phase === 'lobby';
+  $app.innerHTML = `<header><h1>🐺 狼人杀</h1><span class="muted">${lobby ? '' : S.roleSummary + ' · ' + esc(S.ruleName.split('（')[0])}</span></header>
+    ${banner()}${lobby ? joinBox() + configBox() : ''}${seatCards()}${logBox()}${controls()}`;
+  const qr = document.getElementById('qr');
+  if (qr && window.QRCode) new QRCode(qr, { text: S.urls[0] || location.origin, width: 150, height: 150 });
+  const d = document.querySelector('details.log');
+  if (d) d.addEventListener('toggle', () => (logOpen = d.open));
+}
+
+let confirmArmed = 0;
+document.addEventListener('click', (e) => {
+  const k = e.target.closest('[data-kick]');
+  if (k) return host({ type: 'kick', id: k.dataset.kick });
+  const cfg = e.target.closest('[data-cfg]');
+  if (cfg) return host({ type: 'config', role: cfg.dataset.cfg, delta: Number(cfg.dataset.d) });
+  if (e.target.closest('[data-voice]')) {
+    voiceOn = !voiceOn; try { localStorage.setItem('ww_voice', voiceOn ? '1' : '0'); } catch (err) {}
+    if (voiceOn) say('语音已开启'); else speechSynthesis?.cancel();
+    return render();
+  }
+  const b = e.target.closest('[data-h]');
+  if (!b) return;
+  if (b.hasAttribute('data-confirm') && Date.now() - confirmArmed > 3000) {
+    confirmArmed = Date.now(); toast('再点一次确认结束本局'); return;
+  }
+  host({ type: b.dataset.h });
+});
+
+let lastShot = '';
+function connect() {
+  const es = new EventSource('/events?host=1');
+  es.onmessage = (e) => {
+    S = JSON.parse(e.data);
+    const key = S.phase + S.day;
+    const shotKey = S.shot ? JSON.stringify(S.shot) + key : '';
+    if (key !== phaseKey) {
+      const first = !phaseKey; phaseKey = key;
+      if (!first) narrate();
+    } else if (shotKey && shotKey !== lastShot) {
+      say(shotSpeech() + (S.phase === 'day' ? '请大家依次发言。' : ''));
+    }
+    lastShot = shotKey;
+    render();
+  };
+}
+connect();
+</script>
+</body>
+</html>
